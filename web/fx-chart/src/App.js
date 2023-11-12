@@ -6,6 +6,7 @@ const App = () => {
   const chartRef = useRef(null);
   const [chart, setChart] = useState(null); // チャートインスタンスをステートに保存
   const [date, setDate] = useState(null);
+  const [chartType, setChartType] = useState('candlestick');
 
   useEffect(() => {
     if (chartRef.current && date !== null) {
@@ -45,6 +46,7 @@ const App = () => {
           secondsVisible: false,
         },
       });
+
       const candlestickSeries = newChart.addCandlestickSeries();
       const lineSeries = newChart.addLineSeries({
         color: 'rgba(4, 111, 232, 1)', // ラインの色
@@ -56,6 +58,7 @@ const App = () => {
       const fetchData = async () => {
         try {
           const response = await axios.get(`http://localhost:8000/data?date=${date}`);
+
           const data = response.data.map(item => {
             const timestamp = new Date(item.datetime).getTime() / 1000; // UNIXタイムスタンプに変換
             return {
@@ -66,16 +69,23 @@ const App = () => {
               close: parseFloat(item.close)
             };
           });
-          // candlestickSeries.setData(data);
+          candlestickSeries.setData(data);
 
           const data1 = response.data.map(item => {
           const timestamp = new Date(item.datetime).getTime() / 1000;
             return {
               time: timestamp,
-              value: parseFloat(item.close) // ラインチャートでは `value` プロパティを使用
+              value: parseFloat(item.close) 
             };
           });
-          lineSeries.setData(data1);
+
+          if (chartType === 'candlestick') {
+            candlestickSeries.setData(data);
+            lineSeries.applyOptions({ visible: false })
+          } else {
+            lineSeries.setData(data1);
+            candlestickSeries.applyOptions({ visible: false })
+          }
 
         } catch (error) {
           console.error("Error fetching data:", error);
@@ -84,11 +94,31 @@ const App = () => {
 
       fetchData();
     }
-  }, [date]);
+  }, [date, chartType]);
 
   return (
     <>
       <h1 style={{ color: 'red' }}>Candlestick Chart</h1>
+      <div>
+        <label>
+          <input
+            type="radio"
+            value="candlestick"
+            checked={chartType === 'candlestick'}
+            onChange={e => setChartType(e.target.value)}
+          />
+          Candlestick
+        </label>
+        <label>
+          <input
+            type="radio"
+            value="line"
+            checked={chartType === 'line'}
+            onChange={e => setChartType(e.target.value)}
+          />
+        </label>
+        Line
+      </div>
       <div className="chart-container">
         <input
           type="date"
