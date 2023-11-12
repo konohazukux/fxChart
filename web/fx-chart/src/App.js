@@ -119,6 +119,7 @@ const App = () => {
         </label>
         Line
       </div>
+
       <div className="chart-container">
         <input
           type="date"
